@@ -1,4 +1,4 @@
-# DADS5250_AI_Movie_Discovery_Assistant
+# DADS5250 AI Movie Discovery Assistant
 AI powered movie recommendation assistant
 
 ## Layout
