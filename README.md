@@ -5,12 +5,13 @@ AI powered movie recommendation assistant
 
 ```
 .
-|-- app.py                  entry point, launches the UI
-|-- agents/recommender/     LangGraph RAG agent
-|-- db/                     catalog loading and Chroma index
-|-- notebooks/              data exploration
-|-- scripts/                bootstrap installers
-`-- ui/                     Gradio chat app
+|-- app.py                    entry point, launches the UI
+|-- agents/preference_search/ preference extraction
+|-- agents/recommender/       LangGraph agent and recommendation step
+|-- db/                       catalog loading and Chroma index
+|-- notebooks/                data exploration
+|-- scripts/                  bootstrap installers
+`-- ui/                       Gradio chat app
 ```
 
 ## Architecture
@@ -19,13 +20,14 @@ AI powered movie recommendation assistant
 flowchart LR
     User --> UI["ui/gradio_app.py"]
     UI --> Agent["agents/recommender/agent.py"]
+    Agent --> Prefs["agents/preference_search"]
     Agent --> Index["db/movie_index.py"]
     Index --> Chroma[("data/chroma")]
     Agent --> LLM["OpenRouter LLM"]
     HF["Hugging Face catalog"] -->|"db/catalog.py, one-time build"| Chroma
 ```
 
-In each chat turn, Gradio passes the visible history to the agent. The agent searches Chroma with everything the user has said so far, then asks the LLM to recommend from those results.
+In each chat turn, Gradio passes the visible history to the agent. The agent pulls structured filters out of everything the user has said, searches Chroma with them, then has the LLM pick and explain movies from the results. If the filters match nothing, it searches again without them and says so.
 
 ```mermaid
 sequenceDiagram
@@ -36,10 +38,11 @@ sequenceDiagram
     participant LLM as OpenRouter
     User->>UI: message
     UI->>Agent: ask(message, history)
-    Agent->>Chroma: retrieve, search(user turns, k=10)
-    Chroma-->>Agent: top 10 movies
-    Agent->>LLM: generate, prompt + movies + history
-    LLM-->>Agent: recommendations
+    Agent->>LLM: understand, extract preferences (genres, years, runtime, similar titles)
+    Agent->>Chroma: retrieve, search(user turns, filters, k=10)
+    Chroma-->>Agent: top 10 movies (unfiltered retry if none)
+    Agent->>LLM: respond, pick up to 5 and explain, as JSON
+    Agent->>Agent: drop picks that are not in the search results
     Agent-->>UI: reply
     UI-->>User: reply
 ```
