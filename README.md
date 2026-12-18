@@ -9,7 +9,9 @@ AI powered movie recommendation assistant
 |-- agents/preference_search/ preference extraction
 |-- agents/recommender/       LangGraph agent and recommendation step
 |-- db/                       catalog loading and Chroma index
-|-- notebooks/                data exploration
+|-- docs/                     assignment, proposal, feature notes
+|-- eval/                     agent test prompts and results
+|-- notebooks/                final walkthrough and data exploration
 |-- scripts/                  bootstrap installers
 `-- ui/                       Gradio chat app
 ```
@@ -38,7 +40,7 @@ sequenceDiagram
     participant LLM as OpenRouter
     User->>UI: message
     UI->>Agent: ask(message, history)
-    Agent->>LLM: understand, extract preferences (genres, years, runtime, similar titles)
+    Agent->>LLM: understand, extract preferences (genres, years, runtime, director, cast, similar titles)
     Agent->>Chroma: retrieve, search(user turns, filters, k=10)
     Chroma-->>Agent: top 10 movies (unfiltered retry if none)
     Agent->>LLM: respond, pick up to 5 and explain, as JSON
@@ -108,3 +110,20 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
 Open the URL printed in the terminal (default http://127.0.0.1:7860). Press Ctrl+C to stop.
+
+## Notebooks
+
+Open them with the project's `.venv` kernel.
+
+- [notebooks/movie-discovery-agent.ipynb](notebooks/movie-discovery-agent.ipynb) walks through the whole system section by section, runs the 13 agent tests in [eval/movie_agent_tests.csv](eval/movie_agent_tests.csv) with an LLM judge, writes [eval/testResults.csv](eval/testResults.csv), and launches the chat app inline. A full run takes about 10 minutes.
+- [notebooks/movie-data-eda.ipynb](notebooks/movie-data-eda.ipynb) profiles the datasets behind [docs/movie-features.md](docs/movie-features.md).
+
+## Team
+
+| Member | Built |
+| --- | --- |
+| Manuel Dominguez | Catalog, Chroma index, retrieval tuning, LangGraph workflow |
+| Michael Kenealy | Preference and search agent |
+| Larry Tsao | Recommendation and explanation agent |
+| Craig Hobel | Test agent and LLM judge |
+| Charlotte Sy | Gradio chat app |

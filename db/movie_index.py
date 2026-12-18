@@ -66,6 +66,12 @@ def movies() -> pd.DataFrame:
     ).assign(tmdb_id=[int(i) for p in pages for i in p["ids"]])
 
 
+@cache
+def genre_names() -> dict[str, str]:
+    """Lowercase genre name to the catalog's spelling."""
+    return {g.lower(): g for g in movies().genres.explode().dropna()}
+
+
 def find_movie(title: str, year: int | None = None) -> int | None:
     m = movies()
     hit = m[(m.title.str.lower() == title.strip().lower()) & (year is None or m.year == year)]
@@ -80,15 +86,17 @@ def where_clause(
     genres: list[str] | None = None,
     year_min: int | None = None,
     year_max: int | None = None,
+    runtime_min: int | None = None,
     runtime_max: int | None = None,
     language: str | None = None,
     director: str | None = None,
-    cast: str | None = None,
+    cast: list[str] | None = None,
 ) -> dict | None:
-    conds = [{"genres": {"$contains": g}} for g in genres or []]
+    conds = [{"genres": {"$contains": g}} for g in genres or []] + [{"cast": {"$contains": c}} for c in cast or []]
     for key, op, value in [
-        ("year", "$gte", year_min), ("year", "$lte", year_max), ("runtime", "$lte", runtime_max),
-        ("language", "$eq", language), ("director", "$contains", director), ("cast", "$contains", cast),
+        ("year", "$gte", year_min), ("year", "$lte", year_max),
+        ("runtime", "$gte", runtime_min), ("runtime", "$lte", runtime_max),
+        ("language", "$eq", language), ("director", "$contains", director),
     ]:
         if value is not None:
             conds.append({key: {op: value}})

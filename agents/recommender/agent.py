@@ -1,12 +1,10 @@
-from functools import cache
-
 import pandas as pd
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.graph import START, MessagesState, StateGraph
 
 from agents.preference_search import MoviePreference, extract_preferences
 from agents.recommender.recommend import recommend, to_chat_message
-from db.movie_index import find_movie, movies, search
+from db.movie_index import find_movie, genre_names, search
 
 RELAXED_NOTE = "Nothing matched every filter, so these picks ignore some of them.\n\n"
 
@@ -18,16 +16,16 @@ class State(MessagesState):
     note: str
 
 
-@cache
-def genre_names() -> dict[str, str]:
-    return {g.lower(): g for g in movies().genres.explode().dropna()}
-
-
 def filters(prefs: MoviePreference | None) -> dict:
     if prefs is None:
         return {}
-    genres = [genre_names()[g.lower()] for g in prefs.genres or [] if g.lower() in genre_names()]
-    found = {"genres": genres, "year_min": prefs.year_min, "year_max": prefs.year_max, "runtime_max": prefs.max_runtime}
+    names = genre_names()
+    genres = [names[g.lower()] for g in prefs.genres or [] if g.lower() in names]
+    found = {
+        "genres": genres, "year_min": prefs.year_min, "year_max": prefs.year_max,
+        "runtime_min": prefs.min_runtime, "runtime_max": prefs.max_runtime,
+        "director": prefs.director, "cast": prefs.cast,
+    }
     return {k: v for k, v in found.items() if v}
 
 
